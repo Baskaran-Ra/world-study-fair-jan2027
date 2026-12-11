@@ -6,6 +6,32 @@ import Icon from "./Icon";
 import Reveal from "./Reveal";
 import { testimonials } from "@/lib/data";
 
+import { Bebas_Neue } from "next/font/google";
+
+
+function SectionHeading({ children, className = "", id }) {
+  return (
+    <h2
+      id={id}
+      className={`
+        ${bebas.className}
+        text-[24px] uppercase leading-[1.2]
+        tracking-wide text-[#1005a8]
+        sm:text-[27px] lg:text-[30px]
+        ${className}
+      `}
+    >
+      {children}
+    </h2>
+  );
+}
+const bebas = Bebas_Neue({
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+
 const AUTOPLAY_MS = 3000;
 const GAP = 20; // px between cards
 const N = testimonials.length;
@@ -21,25 +47,30 @@ export default function Testimonials() {
   const [reduced, setReduced] = useState(false);
   const drag = useRef(null);
 
-  const active = ((index % N) + N) % N;
+  const active = N > 0 ? ((index % N) + N) % N : 0;
 
   // Measure card width (responsive).
   useEffect(() => {
     const vp = viewportRef.current;
+    if (!vp) return;
+
     const measure = () => {
       const card = vp.querySelector("article");
       if (card) setStep(card.offsetWidth + GAP);
     };
     measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(vp);
+
+    const ro = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(measure)
+      : null;
+    ro?.observe(vp);
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onMq = () => setReduced(mq.matches);
     onMq();
     mq.addEventListener("change", onMq);
     return () => {
-      ro.disconnect();
-      mq.removeEventListener("change", onMq);
+      ro?.disconnect();
+      mq.removeEventListener?.("change", onMq);
     };
   }, []);
 
@@ -71,7 +102,7 @@ export default function Testimonials() {
 
   // Autoplay.
   useEffect(() => {
-    if (paused || reduced) return;
+    if (N === 0 || paused || reduced) return;
     const t = setTimeout(() => go(1), AUTOPLAY_MS);
     return () => clearTimeout(t);
   }, [index, paused, reduced, go]);
@@ -120,16 +151,18 @@ export default function Testimonials() {
     }
     setDragging(false);
     setDragX(0);
-    if (window.matchMedia("(hover: none)").matches) setPaused(false);
+    if (typeof window !== "undefined" && window.matchMedia?.("(hover: none)").matches) setPaused(false);
   };
 
   return (
-    <section id="stories" className="overflow-hidden bg-[#FBFBFB] py-16 sm:py-20">
+    <section id="stories" className="overflow-hidden bg-[#FBFBFB] py-16 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <Reveal className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <h2 className="text-2xl font-bold text-ink sm:text-[28px]">
-            <span className="text-[#262a8a]">Honest advice.</span> Real outcomes.
-          </h2>
+          <h2
+  className={`${bebas.className} text-2xl font-normal uppercase text-ink sm:text-[28px]`}
+>
+  <span className="text-[#262a8a]">Honest advice.</span> Real outcomes.
+</h2>
           <div className="flex items-center gap-4">
             <p className="text-xs text-ink/80 sm:text-sm">Personal guidance based on your goals, virtual or in person.</p>
             <div className="hidden gap-2 sm:flex">

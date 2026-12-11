@@ -2,10 +2,13 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+
+/* ==========================================
+   ZOHO CONFIGURATION
+========================================== */
 
 const ZOHO_ACTION =
-  "https://forms.zohopublic.in/pfecglobal/form/AreyoueligibletostudyattheworldsTop100Universities/formperma/dZA-SNr7Lbd8wZC5z6OOkYtIb8AYVjh2P4hZDXmro28/htmlRecords/submit";
+  "https://forms.zohopublic.in/pfecglobal/form/YourStudyAbroadJourneyinAustraliaStartsHere/formperma/EilJGAaCzBhiWnESj6_KoNKX8RQEpFeygBMLRHBTQrk/htmlRecords/submit";
 
 const UTM_KEYS = [
   "utm_source",
@@ -15,7 +18,11 @@ const UTM_KEYS = [
   "utm_content",
 ];
 
-// Zoho dropdown fields and original values
+/* ==========================================
+   ZOHO DROPDOWN FIELDS
+   EXACT FIELD NAMES AND OPTIONS
+========================================== */
+
 const SELECTS = [
   {
     name: "Dropdown7",
@@ -26,37 +33,27 @@ const SELECTS = [
       "Uttara",
       "Chattogram",
     ],
-    full: true,
-  },
-  {
-    name: "Dropdown1",
-    label: "Your Preferred Study Destination",
-    options: [
-      "Australia",
-      "Canada",
-      "Europe",
-      "Ireland",
-      "Japan",
-      "Malaysia",
-      "New Zealand",
-      "Open to multiple destinations",
-      "UK",
-      "USA",
-    ],
-    full: true,
+    full: false,
   },
   {
     name: "Dropdown3",
-    label: "Preferred Study Year",
-    options: ["2027", "2028", "2029", "2030"],
+    label: "Your Preferred Study Year",
+    options: [
+      "2027",
+      "2028",
+      "2029",
+      "2030",
+    ],
+    full: false,
   },
   {
     name: "Dropdown5",
-    label: "Preferred Study Level",
+    label: "Your Preferred Study Level",
     options: [
       "Under Graduate",
       "Post Graduate",
     ],
+    full: false,
   },
   {
     name: "Dropdown2",
@@ -67,6 +64,7 @@ const SELECTS = [
       "I have not appeared for any exams",
       "I am planning to reappear soon",
     ],
+    full: false,
   },
   {
     name: "Dropdown6",
@@ -78,6 +76,7 @@ const SELECTS = [
       "Q3 (Jul - Sep)",
       "Q4 (Oct - Dec)",
     ],
+    full: false,
   },
   {
     name: "Dropdown4",
@@ -92,7 +91,7 @@ const SELECTS = [
   },
   {
     name: "Dropdown",
-    label: "Highest Completed Qualification",
+    label: "What is your highest completed qualification?",
     options: [
       "SSC / O Levels",
       "HSC / A Levels",
@@ -102,6 +101,7 @@ const SELECTS = [
       "Professional Certification",
       "Others",
     ],
+    full: true,
   },
   {
     name: "Dropdown8",
@@ -114,6 +114,7 @@ const SELECTS = [
       "Awaiting Results",
       "Others",
     ],
+    full: false,
   },
   {
     name: "Dropdown9",
@@ -124,27 +125,160 @@ const SELECTS = [
       "Within 50 lac BDT",
       "50 lac and Above",
     ],
-    full: true,
+    full: false,
   },
 ];
 
-// Common input styling
-const inputClass =
-  "block h-[46px] w-full min-w-0 rounded-[10px] border border-[#d7d8e5] bg-white px-4 text-[13px] font-normal text-[#252535] outline-none transition placeholder:text-[#999baa] focus:border-[#100b91] focus:ring-2 focus:ring-[#100b91]/10";
+/* ==========================================
+   INPUT STYLING
+========================================== */
 
-const labelClass =
-  "mb-2 block text-[13px] font-semibold leading-5 text-[#111827]";
+const inputBase = `
+  block h-[46px]
+  w-full min-w-0
+  rounded-[10px]
+  border px-3
+  text-[13px]
+  text-[#252535]
+  outline-none
+  transition-all duration-200
+  placeholder:text-[#999BAA]
+`;
 
-// Required field label
-function FieldLabel({ htmlFor, children }) {
+const inputNormal = `
+  border-[#D7D8E5]
+  bg-white
+  focus:border-[#1D297C]
+  focus:ring-2
+  focus:ring-[#1D297C]/10
+`;
+
+const inputError = `
+  border-[#E84B37]
+  bg-[#FFF5F3]
+  focus:border-[#E84B37]
+  focus:ring-2
+  focus:ring-[#E84B37]/15
+`;
+
+/* ==========================================
+   VALIDATION RULES
+========================================== */
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const PHONE_REGEX = /^1[3-9]\d{8}$/;
+
+/* ==========================================
+   BANGLADESH PHONE NUMBER NORMALISATION
+========================================== */
+
+function normalizePhone(value) {
+  let digits = String(value ?? "").replace(/\D/g, "");
+
+  /* REMOVE INTERNATIONAL PREFIX */
+
+  if (digits.startsWith("00880")) {
+    digits = digits.slice(5);
+  } else if (digits.startsWith("880")) {
+    digits = digits.slice(3);
+  }
+
+  /* REMOVE LEADING ZERO */
+
+  if (digits.startsWith("0")) {
+    digits = digits.slice(1);
+  }
+
+  return digits;
+}
+
+/* ==========================================
+   FIELD VALIDATION
+========================================== */
+
+function validateField(name, value) {
+  const text = String(value ?? "").trim();
+
+  /* EMAIL VALIDATION */
+
+  if (name === "Email") {
+    if (!text) {
+      return "Email address is required.";
+    }
+
+    if (!EMAIL_REGEX.test(text)) {
+      return "Please enter a valid email address.";
+    }
+
+    return "";
+  }
+
+  /* BANGLADESH MOBILE VALIDATION */
+
+  if (name === "PhoneNumber_countrycode") {
+    if (!text) {
+      return "Phone number is required.";
+    }
+
+    if (!PHONE_REGEX.test(normalizePhone(text))) {
+      return "Please enter a valid Bangladesh mobile number.";
+    }
+
+    return "";
+  }
+
+  /* DROPDOWN VALIDATION */
+
+  const field = SELECTS.find(
+    (item) => item.name === name
+  );
+
+  if (field && !field.options.includes(text)) {
+    return `Please select ${field.label.toLowerCase()}.`;
+  }
+
+  return "";
+}
+
+/* ==========================================
+   FIELD LABEL
+========================================== */
+
+function FieldLabel({
+  htmlFor,
+  children,
+  required = false,
+}) {
   return (
-    <label htmlFor={htmlFor} className={labelClass}>
-      {children} <span className="text-[#f04438]">*</span>
+    <label
+      htmlFor={htmlFor}
+      className="
+        mb-2 block
+        text-[13px]
+        font-semibold
+        leading-5
+        text-[#111827]
+      "
+    >
+      {children}
+
+      {required && (
+        <span
+          aria-hidden="true"
+          className="ml-1 text-[#E84B37]"
+        >
+          *
+        </span>
+      )}
     </label>
   );
 }
 
-// Text input component
+/* ==========================================
+   REUSABLE TEXT FIELD
+========================================== */
+
 function TextField({
   id,
   name,
@@ -152,73 +286,130 @@ function TextField({
   placeholder,
   type = "text",
   autoComplete,
+  fieldType,
+  required = false,
+  error,
+  onChange,
 }) {
   return (
     <div className="w-full min-w-0">
-      <FieldLabel htmlFor={id}>
+
+      {/* FIELD LABEL */}
+
+      <FieldLabel
+        htmlFor={id}
+        required={required}
+      >
         {label}
       </FieldLabel>
+
+      {/* INPUT FIELD */}
 
       <input
         id={id}
         name={name}
         type={type}
+        fieldtype={fieldType}
         placeholder={placeholder}
-        maxLength={255}
         autoComplete={autoComplete}
-        required
-        className={inputClass}
+        maxLength={255}
+        required={required}
+        onChange={onChange}
+        aria-invalid={Boolean(error)}
+        className={`
+          ${inputBase}
+          ${error ? inputError : inputNormal}
+        `}
       />
     </div>
   );
 }
 
-// Dropdown component
+/* ==========================================
+   REUSABLE SELECT FIELD
+========================================== */
+
 function SelectField({
   id,
   name,
   label,
   options,
   full = false,
+  error,
+  onChange,
 }) {
   return (
     <div
-      className={`w-full min-w-0 ${
-        full ? "col-span-2 max-sm:col-span-1" : ""
-      }`}
+      className={`
+        w-full min-w-0
+        ${full ? "sm:col-span-2" : ""}
+      `}
     >
-      <FieldLabel htmlFor={id}>
+      {/* FIELD LABEL */}
+
+      <FieldLabel
+        htmlFor={id}
+        required
+      >
         {label}
       </FieldLabel>
 
-      <div className="relative w-full">
+      {/* SELECT CONTAINER */}
+
+      <div className="relative">
         <select
           id={id}
           name={name}
-          defaultValue=""
+          defaultValue="-Select-"
           required
-          className={`${inputClass} cursor-pointer appearance-none pr-10`}
+          onChange={onChange}
+          aria-invalid={Boolean(error)}
+          className={`
+            ${inputBase}
+            ${error ? inputError : inputNormal}
+            cursor-pointer
+            appearance-none pr-8
+          `}
         >
-          <option value="" disabled>
-            Select {label}
+          {/* DEFAULT OPTION */}
+
+          <option
+            value="-Select-"
+            disabled
+          >
+            Select an option
           </option>
 
+          {/* ZOHO OPTIONS */}
+
           {options.map((option) => (
-            <option key={option} value={option}>
+            <option
+              key={option}
+              value={option}
+            >
               {option}
             </option>
           ))}
         </select>
 
+        {/* DROPDOWN ARROW */}
+
         <svg
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
           viewBox="0 0 24 24"
-          className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-[#666]"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          aria-hidden="true"
+          className="
+            pointer-events-none
+            absolute right-3
+            top-1/2 size-4
+            -translate-y-1/2
+            text-[#E84B37]
+          "
         >
           <path d="m6 9 6 6 6-6" />
         </svg>
@@ -227,26 +418,35 @@ function SelectField({
   );
 }
 
-// Main Lead Form
+/* ==========================================
+   MAIN LEAD FORM COMPONENT
+========================================== */
+
 export default function LeadForm({
-  submitLabel = "Submit Registration",
+  submitLabel = "Sign Me Up",
+  showHeading = false,
 }) {
   const uid = useId();
 
-  const id = (key) => `${uid}-${key}`;
-
   const formRef = useRef(null);
 
-  const [status, setStatus] = useState("idle");
+  const submittingRef = useRef(false);
 
-  const router = useRouter();
+  const [activeError, setActiveError] =
+    useState(null);
 
-  // Load the thank-you page in advance so the redirect is instant
-  useEffect(() => {
-    router.prefetch("/thank-you/");
-  }, [router]);
+  const [status, setStatus] =
+    useState("idle");
 
-  // UTM tracking and referrer
+  const fieldId = (name) => `${uid}-${name}`;
+
+  const hasError = (name) =>
+    activeError?.name === name;
+
+  /* ==========================================
+     UTM AND REFERRER TRACKING
+  ========================================== */
+
   useEffect(() => {
     const form = formRef.current;
 
@@ -256,125 +456,271 @@ export default function LeadForm({
       window.location.search
     );
 
-    UTM_KEYS.forEach((key) => {
-      const value = params.get(key);
+    /* UTM PARAMETERS */
 
-      if (value && form.elements[key]) {
-        form.elements[key].value = value;
+    const values = Object.fromEntries(
+      UTM_KEYS.map((key) => [
+        key,
+        params.get(key) || "",
+      ])
+    );
+
+    /* GOOGLE CLICK ID */
+
+    values.zc_gad =
+      params.get("gclid") || "";
+
+    /* REFERRER TRACKING */
+
+    values.zf_referrer_name =
+      document.referrer || "";
+
+    /* UPDATE ZOHO HIDDEN FIELDS */
+
+    Object.entries(values).forEach(
+      ([key, value]) => {
+        const field =
+          form.elements.namedItem(key);
+
+        if (field) {
+          field.value = value;
+        }
       }
-    });
+    );
 
-    if (form.elements.zc_gad) {
-      form.elements.zc_gad.value =
-        params.get("gclid") || "";
-    }
+    /* RESET SUBMIT STATUS ON BACK NAVIGATION */
 
-    if (form.elements.zf_referrer_name) {
-      form.elements.zf_referrer_name.value =
-        document.referrer || "";
-    }
+    const reset = () => {
+      submittingRef.current = false;
+      setStatus("idle");
+
+      const phone = form.elements.namedItem(
+        "PhoneNumber_countrycode"
+      );
+
+      if (phone) {
+        phone.value = normalizePhone(phone.value);
+      }
+    };
+
+    window.addEventListener("pageshow", reset);
+
+    return () => {
+      window.removeEventListener(
+        "pageshow",
+        reset
+      );
+    };
   }, []);
 
-  // Phone validation
+  /* ==========================================
+     CLEAR FIELD ERROR WHEN CORRECTED
+  ========================================== */
+
+  function handleFieldChange(event) {
+    const { name, value } =
+      event.currentTarget;
+
+    if (activeError?.name !== name) {
+      return;
+    }
+
+    const message = validateField(
+      name,
+      value
+    );
+
+    setActiveError(
+      message
+        ? { name, message }
+        : null
+    );
+
+    if (!message) {
+      setStatus("idle");
+    }
+  }
+
+  /* ==========================================
+     BANGLADESH PHONE INPUT
+  ========================================== */
+
   function handlePhoneChange(event) {
     const input = event.currentTarget;
 
-    input.value = input.value
-      .replace(/\D/g, "")
-      .slice(0, 10);
+    input.value = normalizePhone(
+      input.value
+    );
 
-    input.setCustomValidity("");
+    handleFieldChange(event);
   }
 
-  // Form submission
-  async function onSubmit(event) {
+  /* ==========================================
+     FORM SUBMISSION AND VALIDATION
+  ========================================== */
+
+  function onSubmit(event) {
     event.preventDefault();
+
+    /* PREVENT DUPLICATE SUBMISSION */
+
+    if (submittingRef.current) {
+      return;
+    }
 
     const form = event.currentTarget;
 
-    if (!form.reportValidity()) {
-      return;
-    }
+    /* REQUIRED ZOHO FIELDS */
 
-    const phone =
-      form.elements.PhoneNumber_countrycode;
+    const names = [
+      "Email",
+      "PhoneNumber_countrycode",
+      ...SELECTS.map((field) => field.name),
+    ];
 
-    if (!/^[0-9]{10}$/.test(phone.value)) {
-      phone.setCustomValidity(
-        "Please enter a valid 10-digit phone number."
+    /* VALIDATE ALL REQUIRED FIELDS */
+
+    for (const name of names) {
+      const field =
+        form.elements.namedItem(name);
+
+      const message = validateField(
+        name,
+        field?.value
       );
 
-      phone.reportValidity();
-      return;
+      if (message) {
+        setActiveError({
+          name,
+          message,
+        });
+
+        setStatus("invalid");
+
+        /* FOCUS FIRST INVALID FIELD */
+
+        field?.focus();
+
+        return;
+      }
     }
 
-    phone.setCustomValidity("");
+    /* CLEAR PREVIOUS ERRORS */
 
-    const formData = new FormData(form);
+    setActiveError(null);
+
+    /* SET SUBMISSION STATUS */
+
+    submittingRef.current = true;
 
     setStatus("sending");
 
-    try {
-      await fetch(ZOHO_ACTION, {
-        method: "POST",
-        mode: "no-cors",
-        body: formData,
-      });
+    /* FORMAT BANGLADESH PHONE NUMBER */
 
-      setStatus("done");
-      router.push("/thank-you/");
-    } catch (error) {
-      console.error("Zoho submission error:", error);
-      setStatus("error");
+    const phone = form.elements.namedItem(
+      "PhoneNumber_countrycode"
+    );
+
+    const originalPhone = phone.value;
+
+    phone.value =
+      `+880${normalizePhone(phone.value)}`;
+
+    /* NATIVE ZOHO FORM SUBMISSION */
+
+    try {
+      HTMLFormElement.prototype.submit.call(
+        form
+      );
+    } catch {
+      phone.value = originalPhone;
+
+      submittingRef.current = false;
+
+      setStatus("idle");
+
+      setActiveError({
+        name: "submission",
+        message:
+          "Unable to submit the form. Please try again.",
+      });
     }
   }
 
-  // Success message
-  if (status === "done") {
-    return (
-      <div className="flex w-full flex-col items-center gap-3 bg-white py-10 text-center">
-        <div className="grid size-14 place-items-center rounded-full bg-green-100 text-green-600">
-          <svg
-            viewBox="0 0 24 24"
-            className="size-7"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m5 12 4 4L19 6" />
-          </svg>
-        </div>
-
-        <h3 className="text-lg font-bold text-[#111]">
-          Registration Submitted!
-        </h3>
-
-        <p className="max-w-sm text-sm leading-6 text-gray-500">
-          Thank you for registering with PFEC Global.
-          Our counsellor will contact you shortly.
-        </p>
-      </div>
-    );
-  }
+  /* ==========================================
+     FORM MARKUP
+  ========================================== */
 
   return (
-    <section className="w-full min-w-0 bg-transparent font-montserrat">
+    <section
+      className="
+        relative
+        w-full min-w-0
+        bg-transparent
+        font-montserrat
+      "
+    >
+      {/* OPTIONAL ZOHO FORM HEADING */}
+
+      {showHeading && (
+        <div className="mb-5 text-center">
+
+          <h2
+            className="
+              font-display
+              text-[26px]
+              font-normal uppercase
+              leading-tight
+              text-[#1005A8]
+            "
+          >
+            Your Study Abroad Journey in
+            Australia Starts Here!
+          </h2>
+
+          <p
+            className="
+              mt-2 text-[13px]
+              leading-relaxed
+              text-[#343434]
+            "
+          >
+            Join PFEC Global’s Australia
+            Education Expo on,
+            <br />
+
+            Saturday, 23rd January 2027
+            <br />
+
+            10:30 AM to 5:00 PM
+            <br />
+
+            The Westin Dhaka
+          </p>
+        </div>
+      )}
+
+      {/* MAIN ZOHO FORM */}
 
       <form
         ref={formRef}
         action={ZOHO_ACTION}
         name="form"
-        id="pfec-registration-form"
+        id={`${uid}-pfec-registration-form`}
         method="POST"
         acceptCharset="UTF-8"
         encType="multipart/form-data"
+        noValidate
         onSubmit={onSubmit}
-        className="flex w-full min-w-0 flex-col gap-5"
+        aria-busy={status === "sending"}
+        className="
+          flex w-full min-w-0
+          flex-col gap-5
+        "
       >
-
-        {/* Zoho Hidden Fields */}
+        {/* ==================================
+            ZOHO HIDDEN FIELDS
+        ================================== */}
 
         <input
           type="hidden"
@@ -394,161 +740,348 @@ export default function LeadForm({
           defaultValue=""
         />
 
-        {UTM_KEYS.map((key) => (
+        {/* UTM HIDDEN FIELDS */}
+
+        {UTM_KEYS.map((name) => (
           <input
-            key={key}
+            key={name}
             type="hidden"
-            name={key}
+            name={name}
             defaultValue=""
           />
         ))}
 
-        {/* TWO COLUMN FORM GRID */}
+        {/* ==================================
+            FORM GRID
+        ================================== */}
 
-        <div className="grid w-full grid-cols-2 gap-x-4 gap-y-[18px] max-sm:grid-cols-1">
+        <div
+          className="
+            grid w-full
+            grid-cols-1
+            gap-x-4
+            gap-y-[18px]
+            sm:grid-cols-2
+          "
+        >
+          {/* FIRST NAME */}
 
-          {/* First Name */}
           <TextField
-            id={id("first")}
+            id={fieldId("Name_First")}
             name="Name_First"
             label="First Name"
             placeholder="Enter First Name"
             autoComplete="given-name"
+            fieldType="7"
           />
 
-          {/* Last Name */}
+          {/* LAST NAME */}
+
           <TextField
-            id={id("last")}
+            id={fieldId("Name_Last")}
             name="Name_Last"
             label="Last Name"
             placeholder="Enter Last Name"
             autoComplete="family-name"
+            fieldType="7"
           />
 
-          {/* Email */}
-          <TextField
-            id={id("email")}
-            name="Email"
-            label="Email"
-            type="email"
-            placeholder="Enter Email Address"
-            autoComplete="email"
-          />
+          {/* EMAIL ADDRESS */}
 
-          {/* Phone Number */}
-          <div className="w-full min-w-0">
-            <FieldLabel htmlFor={id("phone")}>
+          <div className="sm:col-span-2">
+
+            <TextField
+              id={fieldId("Email")}
+              name="Email"
+              label="Email"
+              placeholder="Enter Email Address"
+              type="email"
+              autoComplete="email"
+              fieldType="9"
+              required
+              error={hasError("Email")}
+              onChange={handleFieldChange}
+            />
+          </div>
+
+          {/* ==================================
+              BANGLADESH PHONE NUMBER
+          ================================== */}
+
+          <div
+            className="
+              w-full min-w-0
+              sm:col-span-2
+            "
+          >
+            <FieldLabel
+              htmlFor={fieldId(
+                "PhoneNumber_countrycode"
+              )}
+              required
+            >
               Phone Number
             </FieldLabel>
 
-            <div className="flex w-full min-w-0 gap-2">
+            <div
+              className="
+                flex w-full
+                min-w-0 gap-2
+              "
+            >
+              {/* BANGLADESH COUNTRY CODE */}
 
-              <div className="flex h-[46px] w-[68px] shrink-0 items-center justify-center rounded-[10px] border border-[#d7d8e5] bg-[#f8f8fc] text-[13px] font-semibold text-[#171717]">
+              <span
+                className={`
+                  flex h-[46px] w-[68px]
+                  shrink-0
+                  items-center justify-center
+                  rounded-[10px]
+                  border
+                  bg-[#F8F8FC]
+                  text-[13px]
+                  font-semibold
+                  text-[#171717]
+
+                  ${
+                    hasError(
+                      "PhoneNumber_countrycode"
+                    )
+                      ? "border-[#E84B37]"
+                      : "border-[#D7D8E5]"
+                  }
+                `}
+              >
                 +880
-              </div>
+              </span>
+
+              {/* MOBILE INPUT */}
 
               <input
-                id={id("phone")}
-                type="tel"
+                id={fieldId(
+                  "PhoneNumber_countrycode"
+                )}
                 name="PhoneNumber_countrycode"
-                placeholder="Enter 10 Digit Number"
-                maxLength={10}
-                minLength={10}
-                pattern="[0-9]{10}"
-                title="Please enter exactly 10 digits."
-                inputMode="numeric"
+                type="tel"
+                compname="PhoneNumber"
+                phoneformat="1"
+                iscountrycodeenabled="false"
+                fieldtype="11"
+                inputMode="tel"
                 autoComplete="tel-national"
-                onChange={handlePhoneChange}
+                maxLength={20}
+                placeholder="1XXXXXXXXX"
                 required
-                className={`${inputClass} flex-1 px-3`}
-              />
+                onChange={handlePhoneChange}
+                aria-invalid={hasError(
+                  "PhoneNumber_countrycode"
+                )}
+                className={`
+                  ${inputBase}
 
+                  ${
+                    hasError(
+                      "PhoneNumber_countrycode"
+                    )
+                      ? inputError
+                      : inputNormal
+                  }
+
+                  flex-1
+                `}
+              />
             </div>
           </div>
 
-          {/* All Dropdown Fields */}
+          {/* ==================================
+              ALL ZOHO DROPDOWN FIELDS
+          ================================== */}
 
-          {SELECTS.map((select) => (
+          {SELECTS.map((field) => (
             <SelectField
-              key={select.name}
-              id={id(select.name)}
-              {...select}
+              key={field.name}
+              {...field}
+              id={fieldId(field.name)}
+              error={hasError(field.name)}
+              onChange={handleFieldChange}
             />
           ))}
-
         </div>
 
-        {/* Privacy Policy Checkbox */}
+        {/* ==================================
+            FIRST VALIDATION ERROR
+        ================================== */}
 
-        <label className="mt-1 flex cursor-pointer items-start gap-3">
-
-          <input
-            type="checkbox"
-            name="Privacy_Consent"
-            required
-            className="mt-1 size-4 shrink-0 cursor-pointer accent-[#100b91]"
-          />
-
-          <span className="text-[11px] leading-[19px] text-[#77798b]">
-            I have read and agree to PFEC Global's{" "}
-
-            <a
-              href="/privacy-policy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-[#100b91] underline"
-            >
-              Privacy Policy
-            </a>
-
-            {" "}and{" "}
-
-            <a
-              href="/terms-and-conditions"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-[#100b91] underline"
-            >
-              Terms & Conditions
-            </a>
-
-            . <span className="text-[#f04438]">*</span>
-          </span>
-
-        </label>
-
-        {/* Error Message */}
-
-        {status === "error" && (
-          <p
+        {activeError && (
+          <div
             role="alert"
-            className="text-center text-sm text-red-600"
+            className="
+              rounded-[10px]
+              border border-[#E84B37]
+              bg-[#FFF5F3]
+              px-4 py-3
+            "
           >
-            Something went wrong. Please try again.
-          </p>
+            <div className="flex items-start gap-2">
+
+              {/* ERROR ICON */}
+
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="
+                  mt-0.5 size-5
+                  shrink-0
+                  text-[#D93025]
+                "
+              >
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="10"
+                />
+
+                <path d="M12 7v6" />
+
+                <path d="M12 17h.01" />
+              </svg>
+
+              {/* ERROR MESSAGE */}
+
+              <p
+                className="
+                  text-[12px]
+                  font-medium
+                  leading-5
+                  text-[#C62828]
+                "
+              >
+                {activeError.message}
+              </p>
+            </div>
+          </div>
         )}
 
-        {/* Submit Button */}
+        {/* ==================================
+            SUBMIT BUTTON
+        ================================== */}
 
-        <div className="flex w-full justify-center">
-
+        <div
+          className="
+            flex w-full
+            items-center justify-center
+          "
+        >
           <button
             type="submit"
             disabled={status === "sending"}
-            className="flex min-h-[46px] w-full max-w-[260px] items-center justify-center gap-2 rounded-full bg-[#f04435] px-7 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#d93629] disabled:cursor-wait disabled:opacity-70"
+            className="
+              group relative
+              flex min-h-[46px]
+              w-full
+              items-center justify-center
+              gap-3 overflow-hidden
+              rounded-[9px]
+              bg-[#EB4630]
+              px-5 py-3
+              text-[14px]
+              font-bold
+              text-white
+              transition-all duration-300
+              motion-safe:hover:-translate-y-0.5
+              hover:bg-[#D93A25]
+              hover:shadow-lg
+              focus-visible:outline
+              focus-visible:outline-2
+              focus-visible:outline-offset-4
+              focus-visible:outline-[#EB4630]
+              disabled:cursor-wait
+              disabled:opacity-70
+              disabled:hover:translate-y-0
+            "
           >
             {status === "sending" ? (
               <>
-                <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                Submitting...
+                {/* LOADING SPINNER */}
+
+                <span
+                  aria-hidden="true"
+                  className="
+                    relative z-10
+                    size-4
+                    motion-safe:animate-spin
+                    rounded-full
+                    border-2
+                    border-white/40
+                    border-t-white
+                  "
+                />
+
+                <span className="relative z-10">
+                  Submitting...
+                </span>
               </>
             ) : (
-              submitLabel
+              <>
+                {/* BUTTON LABEL */}
+
+                <span className="relative z-10">
+                  {submitLabel}
+                </span>
+
+                {/* ARROW ICON */}
+
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="
+                    relative z-10
+                    size-4 shrink-0
+                    transition-transform
+                    duration-300
+                    motion-safe:group-hover:translate-x-1
+                  "
+                >
+                  <path d="M5 12h14" />
+
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+
+                {/* BUTTON SHINE EFFECT */}
+
+                <span
+                  aria-hidden="true"
+                  className="
+                    pointer-events-none
+                    absolute inset-y-0
+                    -left-[80%]
+                    w-[50%]
+                    -skew-x-[25deg]
+                    bg-gradient-to-r
+                    from-transparent
+                    via-white/30
+                    to-transparent
+                    transition-[left]
+                    duration-700
+                    motion-safe:group-hover:left-[130%]
+                  "
+                />
+              </>
             )}
           </button>
-
         </div>
-
       </form>
     </section>
   );
